@@ -140,6 +140,75 @@ See [docs/DEMO_ECOMMERCE.md](docs/DEMO_ECOMMERCE.md) for detailed demo walkthrou
 
 ---
 
+## Docker Deployment
+
+Docker images are automatically built and published to GitHub Container Registry on every merge to the `main` branch.
+
+### Pulling the Docker Image
+
+```bash
+docker pull ghcr.io/geico/cassandra-sql:latest
+```
+
+### Running with Docker
+
+```bash
+# Run the container
+docker run -d \
+  --name cassandra-sql \
+  -p 8080:8080 \
+  -p 5432:5432 \
+  -e CASSANDRA_CONTACT_POINTS=host.docker.internal \
+  ghcr.io/geico/cassandra-sql:latest
+```
+
+**Exposed Ports**:
+- `8080`: REST API endpoint
+- `5432`: PostgreSQL wire protocol server
+
+**Environment Variables**:
+- `CASSANDRA_CONTACT_POINTS`: Cassandra server address (default: localhost)
+- `CASSANDRA_PORT`: Cassandra port (default: 9042)
+- `CASSANDRA_KEYSPACE`: Keyspace name (default: cassandra_sql)
+- `POSTGRES_PORT`: PostgreSQL protocol port (default: 5432)
+
+**Memory Configuration**:
+
+Java 17 automatically detects container memory limits. Configure memory using Docker:
+
+```bash
+# Limit container to 2GB
+docker run --memory=2g ghcr.io/geico/cassandra-sql:latest
+
+# Or set JVM heap size directly
+docker run -e JAVA_TOOL_OPTIONS="-Xmx2g" ghcr.io/geico/cassandra-sql:latest
+```
+
+### Connecting to the Docker Container
+
+Once running, you can connect using psql:
+
+```bash
+psql -h localhost -p 5432 -d cassandra_sql
+```
+
+Or access the REST API:
+
+```bash
+curl -X POST http://localhost:8080/api/sql/execute \
+  -H "Content-Type: application/json" \
+  -d '{"sql": "SELECT 1"}'
+```
+
+### Image Details
+
+- **Base Image**: eclipse-temurin:17-jre-alpine
+- **Size**: ~150-200MB
+- **Architecture**: amd64, arm64
+- **Registry**: GitHub Container Registry (ghcr.io)
+
+---
+
 ## SQL Feature Support
 
 See [docs/SQL_GRAMMAR.md](docs/SQL_GRAMMAR.md) for detailed implementation status.
