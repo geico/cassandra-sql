@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.1.5'
     id 'io.spring.dependency-management' version '1.1.3'
+    id 'com.google.cloud.tools.jib' version '3.4.5'
 }
 
 group = 'org.cassandrasql'
@@ -192,6 +193,49 @@ task buildWithTests {
         println "=" * 80
         println "Running Full Build with All Tests"
         println "=" * 80
+    }
+}
+
+// Jib configuration for Docker container building
+jib {
+    from {
+        image = 'eclipse-temurin:17-jre-alpine'
+        platforms {
+            platform {
+                architecture = 'amd64'
+                os = 'linux'
+            }
+            platform {
+                architecture = 'arm64'
+                os = 'linux'
+            }
+        }
+    }
+
+    to {
+        image = 'ghcr.io/geico/cassandra-sql'
+        tags = [version, 'latest']
+        auth {
+            username = System.getenv('GITHUB_ACTOR') ?: 'username'
+            password = System.getenv('GITHUB_TOKEN') ?: 'token'
+        }
+    }
+
+    container {
+        jvmFlags = [
+            '-XX:+UseG1GC',
+            '-XX:MaxGCPauseMillis=100'
+        ]
+        ports = ['8080', '5432']
+        labels = [
+            'org.opencontainers.image.title': 'Cassandra SQL',
+            'org.opencontainers.image.description': 'SQL layer for Apache Cassandra with PostgreSQL wire protocol support',
+            'org.opencontainers.image.version': version,
+            'org.opencontainers.image.source': 'https://github.com/geico/cassandra-sql',
+            'org.opencontainers.image.licenses': 'Apache-2.0'
+        ]
+        creationTime = 'USE_CURRENT_TIMESTAMP'
+        format = 'OCI'
     }
 }
 
